@@ -1,0 +1,2 @@
+app.jwt.secret=generate-with-the-powershell-command-in-the-README
+app.dev.password=choose-a-dev-password
