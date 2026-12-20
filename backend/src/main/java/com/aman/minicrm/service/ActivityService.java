@@ -7,11 +7,10 @@ import com.aman.minicrm.dto.PageResponse;
 import com.aman.minicrm.entity.Activity;
 import com.aman.minicrm.entity.ActivityType;
 import com.aman.minicrm.entity.Deal;
-import com.aman.minicrm.entity.User;
 import com.aman.minicrm.exception.ResourceNotFoundException;
 import com.aman.minicrm.repository.ActivityRepository;
 import com.aman.minicrm.repository.DealRepository;
-import com.aman.minicrm.repository.UserRepository;
+import com.aman.minicrm.security.AccessControl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -27,19 +26,17 @@ public class ActivityService {
 
     private final ActivityRepository activities;
     private final DealRepository deals;
-    private final UserRepository users;
+    private final AccessControl access;
 
-    public ActivityService(ActivityRepository activities, DealRepository deals, UserRepository users) {
+    public ActivityService(ActivityRepository activities, DealRepository deals, AccessControl access) {
         this.activities = activities;
         this.deals = deals;
-        this.users = users;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ActivityResponse> timeline(Long dealId, int page, int size) {
-        if (!deals.existsById(dealId)) {
-            throw new ResourceNotFoundException("Deal " + dealId + " not found");
-        }
+        findDeal(dealId); // checks that the deal exists and the caller may see it
         Sort newestFirst = Sort.by(Sort.Direction.DESC, "activityDate").and(Sort.by(Sort.Direction.DESC, "id"));
         Page<Activity> result = activities.findByDealId(dealId, PageRequest.of(page, size, newestFirst));
         return new PageResponse<>(
@@ -49,15 +46,12 @@ public class ActivityService {
 
     @Transactional
     public ActivityResponse add(Long dealId, ActivityCreateRequest request) {
-        Deal deal = deals.findById(dealId)
-                .orElseThrow(() -> new ResourceNotFoundException("Deal " + dealId + " not found"));
-        User user = users.findById(request.userId())
-                .orElseThrow(() -> new ResourceNotFoundException("User " + request.userId() + " not found"));
+        Deal deal = findDeal(dealId);
         checkNotes(request.type(), request.notes());
 
         Activity activity = new Activity();
         activity.setDeal(deal);
-        activity.setUser(user);
+        activity.setUser(access.currentUserEntity()); // the logged-in user, taken from the token
         activity.setType(request.type());
         activity.setNotes(request.notes());
         activity.setActivityDate(request.activityDate() == null ? Instant.now() : request.activityDate());
@@ -78,15 +72,21 @@ public class ActivityService {
 
     @Transactional
     public void delete(Long id) {
-        if (!activities.existsById(id)) {
-            throw new ResourceNotFoundException("Activity " + id + " not found");
-        }
-        activities.deleteById(id);
+        activities.delete(find(id));
+    }
+
+    private Deal findDeal(Long dealId) {
+        String notFound = "Deal " + dealId + " not found";
+        Deal deal = deals.findById(dealId).orElseThrow(() -> new ResourceNotFoundException(notFound));
+        access.requireAccess(deal.getOwner().getId(), notFound);
+        return deal;
     }
 
     private Activity find(Long id) {
-        return activities.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Activity " + id + " not found"));
+        String notFound = "Activity " + id + " not found";
+        Activity activity = activities.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFound));
+        access.requireAccess(activity.getDeal().getOwner().getId(), notFound);
+        return activity;
     }
 
     private void checkNotes(ActivityType type, String notes) {

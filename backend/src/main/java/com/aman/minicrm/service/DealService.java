@@ -7,12 +7,11 @@ import com.aman.minicrm.entity.Account;
 import com.aman.minicrm.entity.Contact;
 import com.aman.minicrm.entity.Deal;
 import com.aman.minicrm.entity.DealStage;
-import com.aman.minicrm.entity.User;
 import com.aman.minicrm.exception.ResourceNotFoundException;
 import com.aman.minicrm.repository.AccountRepository;
 import com.aman.minicrm.repository.ContactRepository;
 import com.aman.minicrm.repository.DealRepository;
-import com.aman.minicrm.repository.UserRepository;
+import com.aman.minicrm.security.AccessControl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,19 +27,24 @@ public class DealService {
     private final DealRepository deals;
     private final AccountRepository accounts;
     private final ContactRepository contacts;
-    private final UserRepository users;
+    private final AccessControl access;
 
     public DealService(DealRepository deals, AccountRepository accounts,
-                       ContactRepository contacts, UserRepository users) {
+                       ContactRepository contacts, AccessControl access) {
         this.deals = deals;
         this.accounts = accounts;
         this.contacts = contacts;
-        this.users = users;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<DealResponse> search(DealStage stage, Long accountId, String search, int page, int size) {
+        Long scope = access.ownerScope();
+
         Specification<Deal> spec = (root, query, cb) -> cb.conjunction();
+        if (scope != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("owner").get("id"), scope));
+        }
         if (stage != null) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("stage"), stage));
         }
@@ -91,22 +95,21 @@ public class DealService {
 
     @Transactional
     public void delete(Long id) {
-        if (!deals.existsById(id)) {
-            throw new ResourceNotFoundException("Deal " + id + " not found");
-        }
-        deals.deleteById(id);
+        deals.delete(find(id));
     }
 
     private Deal find(Long id) {
-        return deals.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Deal " + id + " not found"));
+        String notFound = "Deal " + id + " not found";
+        Deal deal = deals.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFound));
+        access.requireAccess(deal.getOwner().getId(), notFound);
+        return deal;
     }
 
     private void apply(Deal deal, DealRequest request) {
+        String accountNotFound = "Account " + request.accountId() + " not found";
         Account account = accounts.findById(request.accountId())
-                .orElseThrow(() -> new ResourceNotFoundException("Account " + request.accountId() + " not found"));
-        User owner = users.findById(request.ownerId())
-                .orElseThrow(() -> new ResourceNotFoundException("User " + request.ownerId() + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(accountNotFound));
+        access.requireAccess(account.getOwner().getId(), accountNotFound);
 
         Contact contact = null;
         if (request.contactId() != null) {
@@ -120,7 +123,7 @@ public class DealService {
 
         deal.setAccount(account);
         deal.setContact(contact);
-        deal.setOwner(owner);
+        deal.setOwner(access.resolveOwner(request.ownerId(), deal.getOwner()));
         deal.setTitle(request.title());
         deal.setAmount(request.amount());
         deal.setExpectedCloseDate(request.expectedCloseDate());

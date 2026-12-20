@@ -4,12 +4,12 @@ import com.aman.minicrm.dto.AccountRequest;
 import com.aman.minicrm.dto.AccountResponse;
 import com.aman.minicrm.dto.PageResponse;
 import com.aman.minicrm.entity.Account;
-import com.aman.minicrm.entity.User;
 import com.aman.minicrm.exception.ResourceNotFoundException;
 import com.aman.minicrm.repository.AccountRepository;
-import com.aman.minicrm.repository.UserRepository;
+import com.aman.minicrm.security.AccessControl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,17 +18,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private final AccountRepository accounts;
-    private final UserRepository users;
+    private final AccessControl access;
 
-    public AccountService(AccountRepository accounts, UserRepository users) {
+    public AccountService(AccountRepository accounts, AccessControl access) {
         this.accounts = accounts;
-        this.users = users;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<AccountResponse> search(String search, int page, int size) {
-        Page<Account> result = accounts.findByNameContainingIgnoreCase(
-                search, PageRequest.of(page, size, Sort.by("name")));
+        Long scope = access.ownerScope();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("name"));
+        Page<Account> result = (scope == null)
+                ? accounts.findByNameContainingIgnoreCase(search, pageable)
+                : accounts.findByNameContainingIgnoreCaseAndOwnerId(search, scope, pageable);
         return new PageResponse<>(
                 result.getContent().stream().map(AccountResponse::from).toList(),
                 page, size, result.getTotalElements(), result.getTotalPages());
@@ -55,23 +58,20 @@ public class AccountService {
 
     @Transactional
     public void delete(Long id) {
-        if (!accounts.existsById(id)) {
-            throw new ResourceNotFoundException("Account " + id + " not found");
-        }
-        accounts.deleteById(id);
+        accounts.delete(find(id));
     }
 
     private Account find(Long id) {
-        return accounts.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Account " + id + " not found"));
+        String notFound = "Account " + id + " not found";
+        Account account = accounts.findById(id).orElseThrow(() -> new ResourceNotFoundException(notFound));
+        access.requireAccess(account.getOwner().getId(), notFound);
+        return account;
     }
 
     private void apply(Account account, AccountRequest request) {
-        User owner = users.findById(request.ownerId())
-                .orElseThrow(() -> new ResourceNotFoundException("User " + request.ownerId() + " not found"));
+        account.setOwner(access.resolveOwner(request.ownerId(), account.getOwner()));
         account.setName(request.name());
         account.setIndustry(request.industry());
         account.setWebsite(request.website());
-        account.setOwner(owner);
     }
 }
