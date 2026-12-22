@@ -16,6 +16,7 @@ export default function Layout() {
         <span className="brand">Mini CRM</span>
         <nav className="nav">
           <NavLink to="/" end>Dashboard</NavLink>
+          <NavLink to="/accounts">Accounts</NavLink>
         </nav>
         <div className="user">
           <span>{user.fullName}</span>

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Layout from './components/Layout'
+import AccountsPage from './pages/AccountsPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 
@@ -11,6 +12,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
+          <Route path="accounts" element={<AccountsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
