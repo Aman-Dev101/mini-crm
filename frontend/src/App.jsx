@@ -3,6 +3,7 @@ import ProtectedRoute from './auth/ProtectedRoute'
 import Layout from './components/Layout'
 import AccountsPage from './pages/AccountsPage'
 import ContactsPage from './pages/ContactsPage'
+import DealsPage from './pages/DealsPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 
@@ -15,6 +16,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="contacts" element={<ContactsPage />} />
+          <Route path="deals" element={<DealsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
