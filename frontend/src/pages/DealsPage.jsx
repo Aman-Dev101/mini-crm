@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import DealCard from '../components/DealCard'
-import DealForm from '../components/DealForm'
 import DealDetails from '../components/DealDetails'
+import DealForm from '../components/DealForm'
 import Modal from '../components/Modal'
 import useDebounce from '../hooks/useDebounce'
 import { formatAmount } from '../utils/format'
@@ -11,8 +12,12 @@ import { ALLOWED_MOVES, STAGES, STAGE_LABELS, isFinalStage } from '../utils/pipe
 const COLUMN_LIMIT = 100
 
 export default function DealsPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const accountId = searchParams.get('accountId') ?? '' // the filter lives in the URL, so links can target it
+
   const [searchText, setSearchText] = useState('')
   const search = useDebounce(searchText)
+  const [accounts, setAccounts] = useState([])
   const [board, setBoard] = useState(null)
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null)
@@ -20,13 +25,30 @@ export default function DealsPage() {
   const [viewing, setViewing] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
+  // Accounts for the filter dropdown (the API returns at most 100 per request).
+  useEffect(() => {
+    let cancelled = false
+    api('/api/accounts?size=100')
+      .then((result) => {
+        if (!cancelled) setAccounts(result.items)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   // One request per column, all in parallel.
   useEffect(() => {
     let cancelled = false
     Promise.all(
-      STAGES.map((stage) =>
-        api(`/api/deals?${new URLSearchParams({ stage, search, size: COLUMN_LIMIT })}`),
-      ),
+      STAGES.map((stage) => {
+        const params = new URLSearchParams({ stage, search, size: COLUMN_LIMIT })
+        if (accountId) params.set('accountId', accountId)
+        return api(`/api/deals?${params}`)
+      }),
     )
       .then((results) => {
         if (!cancelled) {
@@ -40,7 +62,12 @@ export default function DealsPage() {
     return () => {
       cancelled = true
     }
-  }, [search, reloadKey])
+  }, [search, accountId, reloadKey])
+
+  function handleAccountFilter(event) {
+    const value = event.target.value
+    setSearchParams(value ? { accountId: value } : {})
+  }
 
   async function moveDeal(deal, stage) {
     if (isFinalStage(stage)) {
@@ -88,6 +115,12 @@ export default function DealsPage() {
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
+        <select value={accountId} onChange={handleAccountFilter} aria-label="Filter by account">
+          <option value="">All accounts</option>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>{a.name}</option>
+          ))}
+        </select>
         <span className="spacer" />
         <button className="btn btn-primary" onClick={() => setEditing(null)}>
           New deal
@@ -163,7 +196,8 @@ export default function DealsPage() {
           />
         </Modal>
       )}
-            {viewing && (
+
+      {viewing && (
         <Modal title={viewing.title} wide onClose={() => setViewing(null)}>
           <DealDetails deal={viewing} />
         </Modal>

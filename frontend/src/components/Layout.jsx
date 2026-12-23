@@ -1,9 +1,27 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import ErrorBoundary from './ErrorBoundary'
+
+const TITLES = {
+  '/': 'Dashboard',
+  '/accounts': 'Accounts',
+  '/contacts': 'Contacts',
+  '/deals': 'Deals',
+}
 
 export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  // The browser tab shows the current page, and resets when the layout goes away (for example on logout).
+  useEffect(() => {
+    document.title = `${TITLES[location.pathname] ?? 'Page not found'} · Mini CRM`
+    return () => {
+      document.title = 'Mini CRM'
+    }
+  }, [location.pathname])
 
   function handleLogout() {
     logout()
@@ -29,7 +47,9 @@ export default function Layout() {
         </div>
       </header>
       <main className="content">
-        <Outlet />
+        <ErrorBoundary key={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )

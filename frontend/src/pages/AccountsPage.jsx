@@ -111,6 +111,9 @@ export default function AccountsPage() {
                   <Link className="btn btn-ghost btn-small" to={`/contacts?accountId=${a.id}`}>
                     Contacts
                   </Link>{' '}
+                                    <Link className="btn btn-ghost btn-small" to={`/deals?accountId=${a.id}`}>
+                    Deals
+                  </Link>{' '}
                   <button className="btn btn-ghost btn-small" onClick={() => setEditing(a)}>
                     Edit
                   </button>{' '}
