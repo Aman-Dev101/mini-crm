@@ -1,7 +1,16 @@
 import { ALLOWED_MOVES, MOVE_LABELS } from '../utils/pipeline'
 import { formatAmount, formatDate } from '../utils/format'
 
-export default function DealCard({ deal, dragging, onMove, onDragStart, onDragEnd, onEdit, onDelete }) {
+export default function DealCard({
+  deal,
+  dragging,
+  onMove,
+  onDragStart,
+  onDragEnd,
+  onEdit,
+  onDelete,
+  onOpen,
+}) {
   const moves = ALLOWED_MOVES[deal.stage]
   const movable = moves.length > 0
 
@@ -18,7 +27,17 @@ export default function DealCard({ deal, dragging, onMove, onDragStart, onDragEn
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className="deal-title">{deal.title}</div>
+      <div
+        className="deal-title clickable"
+        role="button"
+        tabIndex={0}
+        onClick={() => onOpen?.(deal)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onOpen?.(deal)
+        }}
+      >
+        {deal.title}
+      </div>
       <div className="deal-meta">
         {deal.accountName}
         {deal.contactName ? ` · ${deal.contactName}` : ''}

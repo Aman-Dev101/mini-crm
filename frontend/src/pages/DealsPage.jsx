@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import DealCard from '../components/DealCard'
 import DealForm from '../components/DealForm'
+import DealDetails from '../components/DealDetails'
 import Modal from '../components/Modal'
 import useDebounce from '../hooks/useDebounce'
 import { formatAmount } from '../utils/format'
@@ -16,6 +17,7 @@ export default function DealsPage() {
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null)
   const [editing, setEditing] = useState(undefined) // undefined = form closed, null = new deal, object = edit
+  const [viewing, setViewing] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   // One request per column, all in parallel.
@@ -139,6 +141,7 @@ export default function DealsPage() {
                   onDragEnd={() => setDragged(null)}
                   onEdit={setEditing}
                   onDelete={deleteDeal}
+                  onOpen={setViewing}
                 />
               ))}
 
@@ -158,6 +161,11 @@ export default function DealsPage() {
             onSaved={handleSaved}
             onCancel={() => setEditing(undefined)}
           />
+        </Modal>
+      )}
+            {viewing && (
+        <Modal title={viewing.title} wide onClose={() => setViewing(null)}>
+          <DealDetails deal={viewing} />
         </Modal>
       )}
     </>

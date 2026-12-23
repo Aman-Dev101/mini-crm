@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, wide = false, children }) {
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') onClose()
@@ -16,7 +16,12 @@ export default function Modal({ title, onClose, children }) {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="card modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        className={`card modal${wide ? ' modal-wide' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <h2>{title}</h2>
         {children}
       </div>

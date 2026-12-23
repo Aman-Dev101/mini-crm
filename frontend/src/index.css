@@ -193,3 +193,44 @@ td.actions { white-space: nowrap; text-align: right; }
 .deal-meta { color: var(--muted); font-size: 0.82rem; }
 .deal-amount { font-weight: 700; margin: 6px 0; }
 .deal-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* Deal details and timeline */
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+}
+textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; }
+
+.modal-wide { max-width: 640px; }
+.clickable { cursor: pointer; }
+.clickable:hover { color: var(--primary); text-decoration: underline; }
+
+.detail-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 12px; }
+.deal-amount-lg { font-size: 1.5rem; font-weight: 700; }
+.stage-pill { font-size: 0.8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+.stage-lead { background: #dbeafe; color: #1d4ed8; }
+.stage-qualified { background: #fef3c7; color: #b45309; }
+.stage-won { background: #dcfce7; color: #15803d; }
+.stage-lost { background: #fee2e2; color: #b91c1c; }
+
+.detail-grid { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; margin: 0 0 20px; }
+.detail-grid dt { color: var(--muted); font-size: 0.9rem; }
+.detail-grid dd { margin: 0; }
+.modal h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+
+.timeline { list-style: none; margin: 8px 0 0; padding: 0; }
+.timeline-item { border-left: 3px solid var(--border); padding: 4px 0 12px 14px; }
+.timeline-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.timeline-meta { color: var(--muted); font-size: 0.85rem; flex: 1; }
+.timeline-notes { margin: 6px 0 0; white-space: pre-wrap; }
+.type-badge { font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.type-call { background: #dbeafe; color: #1d4ed8; }
+.type-email { background: #ede9fe; color: #5b21b6; }
+.type-meeting { background: #fef3c7; color: #b45309; }
+.type-note { background: #e5e7eb; color: #374151; }
+
+.activity-form { background: var(--bg); border-radius: 10px; padding: 4px 14px 14px; margin-bottom: 14px; }

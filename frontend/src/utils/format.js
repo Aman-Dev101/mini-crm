@@ -27,3 +27,7 @@ export function blankToNull(value) {
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
 }
+export function formatDateTime(iso) {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+}
