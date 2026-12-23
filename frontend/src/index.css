@@ -234,3 +234,47 @@ textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; }
 .type-note { background: #e5e7eb; color: #374151; }
 
 .activity-form { background: var(--bg); border-radius: 10px; padding: 4px 14px 14px; margin-bottom: 14px; }
+/* Dashboard */
+.card h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.chart-head h3 { margin: 0; }
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmented button { border: none; background: #fff; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; }
+.segmented button.active { background: var(--primary); color: #fff; }
+
+.bars { list-style: none; margin: 0; padding: 0; }
+.bar-row { display: grid; grid-template-columns: 80px 1fr 110px; align-items: center; gap: 12px; margin-bottom: 12px; }
+.bar-label { color: var(--muted); font-size: 0.9rem; }
+.bar-track { background: #eef1f6; border-radius: 6px; height: 22px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; transition: width 0.3s ease; }
+.bar-lead { background: #3b82f6; }
+.bar-qualified { background: #f59e0b; }
+.bar-won { background: #22c55e; }
+.bar-lost { background: #ef4444; }
+.bar-value { text-align: right; font-weight: 600; font-size: 0.9rem; }
+
+.closing-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.closing-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+.closing-title { font-weight: 600; }
+.overdue { color: var(--danger); font-weight: 600; font-size: 0.9rem; }
+
+/* Narrow screens */
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; gap: 10px 16px; }
+  .nav { order: 3; flex-basis: 100%; }
+  .content { padding: 20px 14px; }
+}
