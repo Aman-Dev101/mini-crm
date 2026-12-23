@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import DealCard from '../components/DealCard'
+import DealForm from '../components/DealForm'
+import Modal from '../components/Modal'
 import useDebounce from '../hooks/useDebounce'
 import { formatAmount } from '../utils/format'
 import { ALLOWED_MOVES, STAGES, STAGE_LABELS, isFinalStage } from '../utils/pipeline'
@@ -13,6 +15,7 @@ export default function DealsPage() {
   const [board, setBoard] = useState(null)
   const [error, setError] = useState('')
   const [dragged, setDragged] = useState(null)
+  const [editing, setEditing] = useState(undefined) // undefined = form closed, null = new deal, object = edit
   const [reloadKey, setReloadKey] = useState(0)
 
   // One request per column, all in parallel.
@@ -46,13 +49,28 @@ export default function DealsPage() {
     try {
       await api(`/api/deals/${deal.id}/stage`, { method: 'PATCH', body: { stage } })
     } catch (err) {
-      setError(err.message) // for example a 409 if the server rejects the move
+      setError(err.message)
     }
-    setReloadKey((k) => k + 1) // reload either way, so the board always shows the server's truth
+    setReloadKey((k) => k + 1)
+  }
+
+  async function deleteDeal(deal) {
+    if (!window.confirm(`Delete deal "${deal.title}"? Its activities will be deleted too.`)) return
+    setError('')
+    try {
+      await api(`/api/deals/${deal.id}`, { method: 'DELETE' })
+    } catch (err) {
+      setError(err.message)
+    }
+    setReloadKey((k) => k + 1)
+  }
+
+  function handleSaved() {
+    setEditing(undefined)
+    setReloadKey((k) => k + 1)
   }
 
   function startDrag(deal) {
-    // Deferred so the re-render does not interfere with the browser starting the drag.
     setTimeout(() => setDragged(deal), 0)
   }
 
@@ -69,6 +87,9 @@ export default function DealsPage() {
           onChange={(e) => setSearchText(e.target.value)}
         />
         <span className="spacer" />
+        <button className="btn btn-primary" onClick={() => setEditing(null)}>
+          New deal
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -92,7 +113,7 @@ export default function DealsPage() {
               key={stage}
               className={`column column-${stage.toLowerCase()}${dropClass}`}
               onDragOver={(e) => {
-                if (canDrop) e.preventDefault() // tells the browser this is a valid drop target
+                if (canDrop) e.preventDefault()
               }}
               onDrop={(e) => {
                 e.preventDefault()
@@ -116,6 +137,8 @@ export default function DealsPage() {
                   onMove={moveDeal}
                   onDragStart={startDrag}
                   onDragEnd={() => setDragged(null)}
+                  onEdit={setEditing}
+                  onDelete={deleteDeal}
                 />
               ))}
 
@@ -127,6 +150,16 @@ export default function DealsPage() {
           )
         })}
       </div>
+
+      {editing !== undefined && (
+        <Modal title={editing ? 'Edit deal' : 'New deal'} onClose={() => setEditing(undefined)}>
+          <DealForm
+            deal={editing}
+            onSaved={handleSaved}
+            onCancel={() => setEditing(undefined)}
+          />
+        </Modal>
+      )}
     </>
   )
 }
