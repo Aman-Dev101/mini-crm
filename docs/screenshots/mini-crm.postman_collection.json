@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "Mini CRM",
+    "description": "Set the 'password' variable to the app.dev.password from application-local.properties, run 'Auth - Login' first, then any other request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "email", "value": "admin@crm.local" },
+    { "key": "password", "value": "" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('token', data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Auth - Current user",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+    },
+    {
+      "name": "Dashboard - Summary",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard" }
+    },
+    {
+      "name": "Users - List (admin only)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users" }
+    },
+    {
+      "name": "Accounts - List and search",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/accounts?search=&page=0&size=10" }
+    },
+    {
+      "name": "Accounts - Create",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Initech\",\"industry\":\"Finance\",\"website\":\"https://initech.example\"}" },
+        "url": "{{baseUrl}}/api/accounts"
+      }
+    },
+    {
+      "name": "Contacts - List by account",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts?accountId=1&size=20" }
+    },
+    {
+      "name": "Contacts - Create",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"accountId\":1,\"firstName\":\"Amit\",\"lastName\":\"Singh\",\"email\":\"amit.singh@acme.example\"}" },
+        "url": "{{baseUrl}}/api/contacts"
+      }
+    },
+    {
+      "name": "Deals - List by stage",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/deals?stage=LEAD&size=100" }
+    },
+    {
+      "name": "Deals - Create (starts as LEAD)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"accountId\":1,\"title\":\"Training package\",\"amount\":4500.50,\"expectedCloseDate\":\"2027-04-01\"}" },
+        "url": "{{baseUrl}}/api/deals"
+      }
+    },
+    {
+      "name": "Deals - Move stage (LEAD to QUALIFIED)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"stage\":\"QUALIFIED\"}" },
+        "url": "{{baseUrl}}/api/deals/1/stage"
+      }
+    },
+    {
+      "name": "Activities - Deal timeline",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/deals/1/activities" }
+    },
+    {
+      "name": "Activities - Log a call",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"type\":\"CALL\",\"notes\":\"Intro call\"}" },
+        "url": "{{baseUrl}}/api/deals/1/activities"
+      }
+    }
+  ]
+}
